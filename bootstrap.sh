@@ -6,8 +6,11 @@ set -euo pipefail
 node -e 'const v=+process.versions.node.split(".")[0]; if(v<20){console.error("Node 20+ required, found "+process.versions.node);process.exit(1)}'
 
 echo "==> [1/6] Installing Nx + plugins (resolved together at latest)"
-npm install --save-dev nx@latest @nx/angular@latest @nx/nest@latest @nx/js@latest prisma@latest
-npm install @prisma/client zod nestjs-zod
+# Prisma pinned to ^6: v7 moves datasource.url out of schema.prisma into
+# prisma.config.ts + a driver-adapter constructor arg, which this schema
+# doesn't use yet. Revisit the pin when the schema is migrated to v7.
+npm install --save-dev nx@latest @nx/angular@latest @nx/nest@latest @nx/js@latest prisma@^6
+npm install @prisma/client@^6 zod nestjs-zod
 
 echo "==> [2/6] Generating Angular app: apps/web (Jest unit, Playwright e2e)"
 npx nx g @nx/angular:application apps/web --name=web --style=scss --routing --unitTestRunner=jest --e2eTestRunner=playwright --no-interactive
