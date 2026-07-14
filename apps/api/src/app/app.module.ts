@@ -6,6 +6,7 @@ import { AiProviderModule } from './ai-provider/ai-provider.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { WorkspaceModule } from './workspace/workspace.module';
 import { ProfileModule } from './profile/profile.module';
+import { CriteriaModule } from './criteria/criteria.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { ProfileModule } from './profile/profile.module';
     WorkspaceModule,
     AiProviderModule,
     ProfileModule,
+    CriteriaModule,
   ],
   controllers: [AppController],
   providers: [AppService],
