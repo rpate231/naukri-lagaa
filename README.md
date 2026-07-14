@@ -4,8 +4,9 @@ AI-powered job-search copilot: build a profile from your documents, answer a 15-
 AI interview to define your search criteria, then discover, score, track, and tailor
 resumes for real job postings — all running locally on your machine.
 
-**Status: scaffolding.** Planning is done (see [PRD.md](./PRD.md)); the workspace is being
-bootstrapped. Nothing here is usable yet.
+**Status: in progress.** Planning is done (see [PRD.md](./PRD.md)). Scaffold, data core, and
+Page 1 (profile intake — upload, AI synthesis, review/edit gate) are built and verified
+end-to-end. Later pages are in progress.
 
 ## Stack
 
