@@ -1,0 +1,161 @@
+<main class="page">
+  <header class="page__header">
+    <p class="eyebrow">Page 1</p>
+    <h1>Build your profile</h1>
+    <p class="subtitle">
+      Upload your resume (required) plus any CV, certificates, or history.
+      We'll synthesize a reviewable <code>profile.md</code> — nothing moves to
+      Page 2 until you confirm it.
+    </p>
+  </header>
+
+  @if (error()) {
+    <div class="banner banner--error" role="alert">{{ error() }}</div>
+  }
+
+  @if (bootstrapping()) {
+    <p class="status">Loading…</p>
+  } @else if (view() === 'intake') {
+    <section class="card">
+      <label class="field">
+        <span class="field__label">Your name</span>
+        <input
+          type="text"
+          [ngModel]="name()"
+          (ngModelChange)="name.set($event)"
+          placeholder="Jane Doe"
+        />
+      </label>
+
+      @if (!needsPasteFallback()) {
+        <label class="field">
+          <span class="field__label">Resume (PDF, DOCX, TXT, or MD) — required</span>
+          <input type="file" accept=".pdf,.docx,.txt,.md" (change)="onResumeSelected($event)" />
+          @if (resumeFileName()) {
+            <span class="file-chip">{{ resumeFileName() }}</span>
+          }
+        </label>
+      } @else {
+        <label class="field">
+          <span class="field__label">Paste your resume as text</span>
+          <textarea
+            rows="8"
+            [ngModel]="resumeText()"
+            (ngModelChange)="resumeText.set($event)"
+            placeholder="Couldn't read that file — paste the resume content here"
+          ></textarea>
+        </label>
+      }
+
+      <label class="field">
+        <span class="field__label">CV (optional)</span>
+        <input type="file" accept=".pdf,.docx,.txt,.md" (change)="onCvSelected($event)" />
+      </label>
+
+      <label class="field">
+        <span class="field__label">Certificates (optional, multiple)</span>
+        <input
+          type="file"
+          accept=".pdf,.docx,.txt,.md"
+          multiple
+          (change)="onCertificatesSelected($event)"
+        />
+      </label>
+
+      <label class="field">
+        <span class="field__label">Profile history (optional, multiple)</span>
+        <input
+          type="file"
+          accept=".pdf,.docx,.txt,.md"
+          multiple
+          (change)="onHistorySelected($event)"
+        />
+      </label>
+
+      <div class="actions">
+        <button
+          type="button"
+          class="btn btn--primary"
+          [disabled]="!canAnalyze"
+          (click)="analyze()"
+        >
+          {{ loading() ? 'Analyzing…' : 'Analyze' }}
+        </button>
+      </div>
+      <p class="hint">
+        Scanned/image-only PDFs can't be parsed in v1 — you'll be offered a
+        paste-as-text fallback.
+      </p>
+    </section>
+  } @else if (view() === 'review') {
+    <section class="card">
+      <h2>Review your profile</h2>
+      <p class="hint">
+        Edit anything that's off, then confirm to move on to Page 2. Nothing
+        downstream sees this until you confirm.
+      </p>
+
+      <label class="field">
+        <span class="field__label">profile.md</span>
+        <textarea
+          rows="18"
+          class="mono"
+          [ngModel]="editedMd()"
+          (ngModelChange)="editedMd.set($event)"
+        ></textarea>
+      </label>
+
+      @if (profile(); as p) {
+        <article class="preview">
+          <h3>Extracted skills</h3>
+          <p class="skills">
+            @for (skill of p.bulletStore.skills; track skill) {
+              <span class="skill-chip">{{ skill }}</span>
+            }
+            @if (p.bulletStore.skills.length === 0) {
+              <span class="hint">No skills extracted yet.</span>
+            }
+          </p>
+
+          <h3>Roles ({{ p.bulletStore.roles.length }})</h3>
+          @for (role of p.bulletStore.roles; track role.company + role.title) {
+            <div class="role">
+              <p class="role__title">{{ role.title }} — {{ role.company }}</p>
+              <ul>
+                @for (bullet of role.bullets; track bullet) {
+                  <li>{{ bullet }}</li>
+                }
+              </ul>
+            </div>
+          }
+        </article>
+      }
+
+      <div class="actions">
+        <button type="button" class="btn btn--ghost" [disabled]="loading()" (click)="saveEdit()">
+          {{ loading() ? 'Saving…' : 'Save edits' }}
+        </button>
+        <button type="button" class="btn btn--primary" [disabled]="loading()" (click)="confirm()">
+          {{ loading() ? 'Confirming…' : 'Confirm & continue to Page 2' }}
+        </button>
+        <button type="button" class="btn btn--ghost" [disabled]="loading()" (click)="startOver()">
+          Upload different documents
+        </button>
+      </div>
+    </section>
+  } @else if (view() === 'confirmed') {
+    <section class="card card--complete">
+      <h2>Profile confirmed</h2>
+      <p>
+        <code>profile.md</code> (v{{ profile()?.version }}) is saved in your
+        workspace. Head to Page 2 to build your job-search criteria.
+      </p>
+      <div class="actions">
+        <a class="btn btn--primary" routerLink="/criteria">Go to Page 2</a>
+        <button type="button" class="btn btn--ghost" (click)="startOver()">
+          Upload new documents
+        </button>
+      </div>
+    </section>
+  }
+</main>
