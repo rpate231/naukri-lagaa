@@ -1,0 +1,156 @@
+// Naukri Lagaa — data model (v1)
+// SQLite for local dev; kept Postgres-portable (no SQLite-only features,
+// no Prisma enums — SQLite doesn't support them, so lifecycle fields are
+// validated strings backed by Zod at the API boundary).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Single-user v1, multi-user-ready: every domain row hangs off a User.
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String?
+  createdAt DateTime @default(now())
+
+  profiles  Profile[]
+  criteria  Criteria[]
+  jobs      Job[]
+  runs      JobRun[]
+  seedCache SeedCompany[]
+}
+
+// Page 1 output. profileMdPath / bulletStorePath point into workspace/.
+// status: "draft" (awaiting review gate) | "confirmed"
+model Profile {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id])
+  version         Int      @default(1)
+  status          String   @default("draft")
+  profileMdPath   String
+  bulletStorePath String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  documents SourceDocument[]
+  criteria  Criteria[]
+}
+
+// Raw uploads that fed the profile. kind: "resume" | "cv" | "certificate" | "other"
+model SourceDocument {
+  id         String   @id @default(cuid())
+  profileId  String
+  profile    Profile  @relation(fields: [profileId], references: [id])
+  filename   String
+  kind       String
+  storedPath String
+  parsedText String?
+  uploadedAt DateTime @default(now())
+}
+
+// Page 2 output. The three machine-consumable sections stored as JSON strings
+// (SQLite has no JSON column type; Zod-parsed at the boundary).
+model Criteria {
+  id                 String   @id @default(cuid())
+  userId             String
+  user               User     @relation(fields: [userId], references: [id])
+  profileId          String
+  profile            Profile  @relation(fields: [profileId], references: [id])
+  builtFromVersion   Int // Profile.version at synthesis time → staleness check
+  criteriaMdPath     String
+  hardFiltersJson    String
+  scoringWeightsJson String
+  searchSeedsJson    String
+  createdAt          DateTime @default(now())
+
+  interview InterviewQA[]
+}
+
+// Interview audit trail — 15 rows per completed interview.
+model InterviewQA {
+  id         String    @id @default(cuid())
+  criteriaId String
+  criteria   Criteria  @relation(fields: [criteriaId], references: [id])
+  askedOrder Int
+  question   String
+  answer     String?
+  skipped    Boolean   @default(false) // true while deferred; must flip false by interview end
+  answeredAt DateTime?
+}
+
+// Tracker row — mirrors the Phase 1 14-field schema.
+// status: "Yet to apply" | "Applied" | "Phone Screen" | "Interview" | "Offer" | "Rejected"
+model Job {
+  id               String    @id @default(cuid())
+  userId           String
+  user             User      @relation(fields: [userId], references: [id])
+  externalJobId    String // ATS/LinkedIn posting id — dedup key
+  title            String
+  company          String
+  link             String
+  location         String?
+  salaryRaw        String?
+  source           String // "greenhouse" | "lever" | "ashby" | "workday" | "linkedin"
+  matchScore       Int?
+  status           String    @default("Yet to apply")
+  dateScraped      DateTime  @default(now())
+  dateApplied      DateTime?
+  recruiterContact String?
+  notes            String?
+  userEdited       Boolean   @default(false) // re-runs never overwrite edited rows
+
+  resumes ResumeArtifact[]
+
+  @@unique([userId, externalJobId])
+}
+
+// Tailored resume PDFs (and future interview-prep docs).
+// status: "ok" | "failed"; kind: "resume" | "interview-prep"
+model ResumeArtifact {
+  id                 String   @id @default(cuid())
+  jobId              String
+  job                Job      @relation(fields: [jobId], references: [id])
+  kind               String   @default("resume")
+  pdfPath            String?
+  tailoredYamlPath   String?
+  builtFromProfileV  Int
+  status             String   @default("ok")
+  failReason         String?
+  createdAt          DateTime @default(now())
+}
+
+// One row per Search Jobs / Tailor Resumes execution.
+// kind: "discovery" | "tailoring"; status: "queued" | "running" | "done" | "failed"
+// reportJson: sub-threshold jobs w/ scores+reasons, dead seed tokens, gate-kill stats.
+model JobRun {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id])
+  kind       String
+  status     String    @default("queued")
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  statsJson  String?
+  reportJson String?
+}
+
+// AI-proposed seed companies + probed ATS tokens (the self-growing cache).
+model SeedCompany {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  company       String
+  atsVendor     String // "greenhouse" | "lever" | "ashby" | "workday"
+  token         String
+  verified      Boolean  @default(false) // true once a live probe returned jobs
+  lastCheckedAt DateTime @default(now())
+
+  @@unique([userId, atsVendor, token])
+}

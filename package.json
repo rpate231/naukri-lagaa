@@ -1,0 +1,17 @@
+{
+  "name": "naukri-lagaa",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "bootstrap": "bash bootstrap.sh",
+    "start": "nx serve web",
+    "api": "nx serve api",
+    "build": "nx run-many -t build",
+    "test": "nx run-many -t test",
+    "e2e": "nx run-many -t e2e",
+    "lint": "nx run-many -t lint",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev"
+  }
+}

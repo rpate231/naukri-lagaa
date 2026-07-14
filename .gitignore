@@ -1,0 +1,23 @@
+# deps / build
+node_modules/
+dist/
+tmp/
+.nx/
+.angular/
+coverage/
+playwright-report/
+test-output/
+
+# env & database — never commit
+.env
+*.db
+*.db-journal
+
+# user artifacts — personal data stays local
+workspace/*
+!workspace/.gitkeep
+
+# editors / OS
+.DS_Store
+.idea/
+.vscode/
