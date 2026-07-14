@@ -1,0 +1,100 @@
+<main class="page">
+  <header class="page__header">
+    <p class="eyebrow">Page 2</p>
+    <h1>Job Criteria Interview</h1>
+    <p class="subtitle">
+      Answer up to 15 adaptive questions so we can build your
+      <code>job-search-criteria.md</code>. Skipped questions return at the end.
+    </p>
+  </header>
+
+  @if (loading() && !interview() && !completed()) {
+    <p class="status">Starting interview…</p>
+  }
+
+  @if (error()) {
+    <div class="banner banner--error" role="alert">{{ error() }}</div>
+  }
+
+  @if (interview(); as state) {
+    <section class="card" aria-live="polite">
+      <div class="progress">
+        <div class="progress__meta">
+          <span>{{ progressLabel() }}</span>
+          <span>{{ state.answeredCount }} answered</span>
+        </div>
+        <div
+          class="progress__bar"
+          role="progressbar"
+          [attr.aria-valuenow]="state.answeredCount"
+          [attr.aria-valuemin]="0"
+          [attr.aria-valuemax]="state.totalQuestions"
+        >
+          <div class="progress__fill" [style.width.%]="progressPercent()"></div>
+        </div>
+      </div>
+
+      <p class="question">{{ state.question }}</p>
+
+      <label class="field">
+        <span class="field__label">Your answer</span>
+        <textarea
+          rows="4"
+          [disabled]="loading()"
+          [ngModel]="answerText()"
+          (ngModelChange)="answerText.set($event)"
+          placeholder="Plain-text answer"
+        ></textarea>
+      </label>
+
+      <div class="actions">
+        <button
+          type="button"
+          class="btn btn--primary"
+          [disabled]="loading() || !answerText().trim()"
+          (click)="submitAnswer()"
+        >
+          {{ loading() ? 'Saving…' : 'Submit & Next' }}
+        </button>
+        @if (state.canSkip) {
+          <button
+            type="button"
+            class="btn btn--ghost"
+            [disabled]="loading()"
+            (click)="skipQuestion()"
+          >
+            Skip for now
+          </button>
+        }
+      </div>
+
+      @if (state.skippedPendingCount > 0) {
+        <p class="hint">
+          {{ state.skippedPendingCount }} skipped question(s) will return after
+          question 15.
+        </p>
+      }
+    </section>
+  }
+
+  @if (completed(); as criteria) {
+    <section class="card card--complete">
+      <h2>Interview complete</h2>
+      <p>
+        Your criteria file is saved in the workspace and ready for Page 3
+        discovery.
+      </p>
+
+      <div class="actions">
+        <button type="button" class="btn btn--primary" (click)="downloadCriteria()">
+          Download job-search-criteria.md
+        </button>
+      </div>
+
+      <article class="preview">
+        <h3>Preview</h3>
+        <pre>{{ criteria.criteriaMd }}</pre>
+      </article>
+    </section>
+  }
+</main>
